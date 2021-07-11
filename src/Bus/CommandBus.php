@@ -14,6 +14,14 @@ final class CommandBus
     /** @var array<string, Closure> */
     private array $handlers = [];
 
+    /**
+     * @param MiddlewareInterface[] $middlewares
+     */
+    public function __construct(
+        private array $middlewares = [],
+    ) {
+    }
+
     public function register(object $handlerObject): void
     {
         $ref = new ReflectionClass($handlerObject);
@@ -50,6 +58,14 @@ final class CommandBus
             throw HandlerNotFoundException::forMessage($class);
         }
 
-        return ($this->handlers[$class])($command);
+        $handler = $this->handlers[$class];
+        $pipeline = array_reduce(
+            array_reverse($this->middlewares),
+            static fn (callable $next, MiddlewareInterface $mw): callable =>
+                static fn (object $msg): mixed => $mw->handle($msg, $next),
+            static fn (object $msg): mixed => $handler($msg),
+        );
+
+        return $pipeline($command);
     }
 }
