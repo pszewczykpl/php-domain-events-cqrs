@@ -30,4 +30,17 @@ final class OutboxMessage
     {
         return $this->eventName;
     }
+
+    public function getAggregateId(): string
+    {
+        return $this->aggregateId;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getPayload(): array
+    {
+        return $this->payload;
+    }
 }
