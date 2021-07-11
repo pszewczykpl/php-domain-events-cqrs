@@ -43,4 +43,14 @@ final class OutboxMessage
     {
         return $this->payload;
     }
+
+    public function getOccurredAt(): string
+    {
+        return $this->occurredAt;
+    }
+
+    public function getPublishedAt(): ?string
+    {
+        return $this->publishedAt;
+    }
 }
