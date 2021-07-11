@@ -6,9 +6,6 @@ namespace App\Event;
 
 final class OutboxMessage
 {
-    /**
-     * @param array<string, mixed> $payload
-     */
     public function __construct(
         private int $id,
         private string $eventName,
@@ -36,9 +33,6 @@ final class OutboxMessage
         return $this->aggregateId;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function getPayload(): array
     {
         return $this->payload;
@@ -52,5 +46,15 @@ final class OutboxMessage
     public function getPublishedAt(): ?string
     {
         return $this->publishedAt;
+    }
+
+    public function getAttempts(): int
+    {
+        return $this->attempts;
+    }
+
+    public function getLastError(): ?string
+    {
+        return $this->lastError;
     }
 }
