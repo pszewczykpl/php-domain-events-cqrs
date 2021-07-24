@@ -45,4 +45,39 @@ final class SqliteOutboxStore
 
         return (int) $this->pdo->lastInsertId();
     }
+
+    /**
+     * @return list<OutboxMessage>
+     */
+    public function fetchUnpublished(int $limit = 50): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, event_name, aggregate_id, payload, occurred_at, published_at, attempts, last_error
+             FROM outbox_events
+             WHERE published_at IS NULL
+             ORDER BY id ASC
+             LIMIT :limit'
+        );
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $messages = [];
+        foreach ($rows as $row) {
+            /** @var array<string, mixed> $decoded */
+            $decoded = json_decode((string) $row['payload'], true, 512, JSON_THROW_ON_ERROR);
+            $messages[] = new OutboxMessage(
+                id: (int) $row['id'],
+                eventName: (string) $row['event_name'],
+                aggregateId: (string) $row['aggregate_id'],
+                payload: $decoded,
+                occurredAt: (string) $row['occurred_at'],
+                publishedAt: $row['published_at'] !== null ? (string) $row['published_at'] : null,
+                attempts: (int) $row['attempts'],
+                lastError: $row['last_error'] !== null ? (string) $row['last_error'] : null,
+            );
+        }
+
+        return $messages;
+    }
 }
