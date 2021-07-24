@@ -80,4 +80,17 @@ final class SqliteOutboxStore
 
         return $messages;
     }
+
+    public function markPublished(int $id, ?string $publishedAt = null): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE outbox_events
+             SET published_at = :published_at, attempts = attempts + 1, last_error = NULL
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            ':published_at' => $publishedAt ?? gmdate('c'),
+            ':id' => $id,
+        ]);
+    }
 }
