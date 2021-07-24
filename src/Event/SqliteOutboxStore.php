@@ -29,4 +29,20 @@ final class SqliteOutboxStore
             )'
         );
     }
+
+    public function append(DomainEventInterface $event, ?string $occurredAt = null): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO outbox_events (event_name, aggregate_id, payload, occurred_at)
+             VALUES (:event_name, :aggregate_id, :payload, :occurred_at)'
+        );
+        $stmt->execute([
+            ':event_name' => $event->eventName(),
+            ':aggregate_id' => (string) $event->aggregateId(),
+            ':payload' => json_encode($event->toPayload(), JSON_THROW_ON_ERROR),
+            ':occurred_at' => $occurredAt ?? gmdate('c'),
+        ]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
 }
