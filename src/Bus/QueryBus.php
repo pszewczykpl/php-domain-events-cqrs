@@ -6,6 +6,7 @@ namespace App\Bus;
 
 use App\Attribute\QueryHandler;
 use Closure;
+use LogicException;
 use ReflectionClass;
 use ReflectionNamedType;
 
@@ -45,6 +46,10 @@ final class QueryBus
                 /** @var ReflectionNamedType $type */
                 $type = $params[0]->getType();
                 $queryClass = $type->getName();
+            }
+
+            if (isset($this->handlers[$queryClass])) {
+                throw new LogicException('Duplicate query handler for ' . $queryClass);
             }
 
             $this->handlers[$queryClass] = $method->getClosure($handlerObject);
