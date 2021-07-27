@@ -46,9 +46,6 @@ final class SqliteOutboxStore
         return (int) $this->pdo->lastInsertId();
     }
 
-    /**
-     * @return list<OutboxMessage>
-     */
     public function fetchUnpublished(int $limit = 50): array
     {
         $stmt = $this->pdo->prepare(
@@ -64,7 +61,6 @@ final class SqliteOutboxStore
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $messages = [];
         foreach ($rows as $row) {
-            /** @var array<string, mixed> $decoded */
             $decoded = json_decode((string) $row['payload'], true, 512, JSON_THROW_ON_ERROR);
             $messages[] = new OutboxMessage(
                 id: (int) $row['id'],
@@ -90,6 +86,19 @@ final class SqliteOutboxStore
         );
         $stmt->execute([
             ':published_at' => $publishedAt ?? gmdate('c'),
+            ':id' => $id,
+        ]);
+    }
+
+    public function recordFailure(int $id, string $error): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE outbox_events
+             SET attempts = attempts + 1, last_error = :error
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            ':error' => $error,
             ':id' => $id,
         ]);
     }
