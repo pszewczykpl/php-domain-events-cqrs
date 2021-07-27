@@ -15,4 +15,19 @@ final class EventDispatcher
     {
         $this->listeners[$eventName][] = Closure::fromCallable($listener);
     }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    public function publish(string $eventName, array $payload): void
+    {
+        foreach ($this->listeners[$eventName] ?? [] as $listener) {
+            $listener($payload);
+        }
+    }
+
+    public function dispatch(DomainEventInterface $event): void
+    {
+        $this->publish($event->eventName(), $event->toPayload());
+    }
 }
