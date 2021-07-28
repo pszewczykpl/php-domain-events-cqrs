@@ -23,3 +23,11 @@ final class PlaceOrderCommand
     ) {
     }
 }
+
+final class GetOrderQuery
+{
+    public function __construct(
+        public string $orderId,
+    ) {
+    }
+}
