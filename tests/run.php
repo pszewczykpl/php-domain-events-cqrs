@@ -55,3 +55,28 @@ final class OrderPlacedEvent implements DomainEventInterface
         return ['order_id' => $this->orderId, 'amount_cents' => $this->amountCents];
     }
 }
+
+final class OrderModuleHandlers
+{
+    /** @var array<string, int> */
+    private array $orders = [];
+
+    public function __construct(
+        private SqliteOutboxStore $outbox,
+    ) {
+    }
+
+    #[CommandHandler]
+    public function onPlaceOrder(PlaceOrderCommand $cmd): string
+    {
+        $this->orders[$cmd->orderId] = $cmd->amountCents;
+        $this->outbox->append(new OrderPlacedEvent($cmd->orderId, $cmd->amountCents));
+        return $cmd->orderId;
+    }
+
+    #[QueryHandler]
+    public function onGetOrder(GetOrderQuery $query): ?int
+    {
+        return $this->orders[$query->orderId] ?? null;
+    }
+}
