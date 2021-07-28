@@ -31,3 +31,27 @@ final class GetOrderQuery
     ) {
     }
 }
+
+final class OrderPlacedEvent implements DomainEventInterface
+{
+    public function __construct(
+        private string $orderId,
+        private int $amountCents,
+    ) {
+    }
+
+    public function eventName(): string
+    {
+        return 'order.placed';
+    }
+
+    public function aggregateId(): string|int
+    {
+        return $this->orderId;
+    }
+
+    public function toPayload(): array
+    {
+        return ['order_id' => $this->orderId, 'amount_cents' => $this->amountCents];
+    }
+}
