@@ -80,3 +80,19 @@ final class OrderModuleHandlers
         return $this->orders[$query->orderId] ?? null;
     }
 }
+
+$passed = 0;
+$failed = 0;
+
+function test(string $name, callable $fn): void
+{
+    global $passed, $failed;
+    try {
+        $fn();
+        $passed++;
+        echo "[PASS] {$name}\n";
+    } catch (Throwable $e) {
+        $failed++;
+        echo "[FAIL] {$name}: {$e->getMessage()}\n";
+    }
+}
