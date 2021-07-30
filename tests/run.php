@@ -96,3 +96,11 @@ function test(string $name, callable $fn): void
         echo "[FAIL] {$name}: {$e->getMessage()}\n";
     }
 }
+
+function assertSame(mixed $expected, mixed $actual, string $msg = ''): void
+{
+    if ($expected !== $actual) {
+        $prefix = $msg !== '' ? $msg . ': ' : '';
+        throw new RuntimeException($prefix . 'expected ' . var_export($expected, true) . ', got ' . var_export($actual, true));
+    }
+}
