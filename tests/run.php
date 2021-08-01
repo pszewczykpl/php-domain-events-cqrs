@@ -117,3 +117,23 @@ function assertThrows(string $expectedClass, callable $fn): void
     }
     throw new RuntimeException("Expected exception {$expectedClass}, none thrown");
 }
+
+test('CommandBus & QueryBus route attribute handlers through middleware', function (): void {
+    $pdo = new PDO('sqlite::memory:');
+    $outbox = new SqliteOutboxStore($pdo);
+    $outbox->initSchema();
+
+    $logger = new LoggingMiddleware();
+    $commands = new CommandBus([$logger]);
+    $queries = new QueryBus([$logger]);
+    $handlers = new OrderModuleHandlers($outbox);
+
+    $commands->register($handlers);
+    $queries->register($handlers);
+
+    $id = $commands->dispatch(new PlaceOrderCommand('ord-1', 4900));
+    assertSame('ord-1', $id);
+    assertSame(4900, $queries->ask(new GetOrderQuery('ord-1')));
+    assertSame(2, count($logger->getEntries()));
+    assertSame('ok', $logger->getEntries()[0]['status']);
+});
