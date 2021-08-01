@@ -104,3 +104,16 @@ function assertSame(mixed $expected, mixed $actual, string $msg = ''): void
         throw new RuntimeException($prefix . 'expected ' . var_export($expected, true) . ', got ' . var_export($actual, true));
     }
 }
+
+function assertThrows(string $expectedClass, callable $fn): void
+{
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        if (!$e instanceof $expectedClass) {
+            throw new RuntimeException("Expected {$expectedClass}, got " . $e::class);
+        }
+        return;
+    }
+    throw new RuntimeException("Expected exception {$expectedClass}, none thrown");
+}
