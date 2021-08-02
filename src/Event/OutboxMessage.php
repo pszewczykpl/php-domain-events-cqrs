@@ -6,6 +6,9 @@ namespace App\Event;
 
 final class OutboxMessage
 {
+    /**
+     * @param array<string, mixed> $payload
+     */
     public function __construct(
         private int $id,
         private string $eventName,
@@ -33,6 +36,9 @@ final class OutboxMessage
         return $this->aggregateId;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getPayload(): array
     {
         return $this->payload;
