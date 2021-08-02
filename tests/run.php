@@ -137,3 +137,16 @@ test('CommandBus & QueryBus route attribute handlers through middleware', functi
     assertSame(2, count($logger->getEntries()));
     assertSame('ok', $logger->getEntries()[0]['status']);
 });
+
+test('Buses reject duplicate handlers and missing handlers', function (): void {
+    $pdo = new PDO('sqlite::memory:');
+    $outbox = new SqliteOutboxStore($pdo);
+    $outbox->initSchema();
+
+    $commands = new CommandBus();
+    $handlers = new OrderModuleHandlers($outbox);
+    $commands->register($handlers);
+
+    assertThrows(LogicException::class, fn () => $commands->register($handlers));
+    assertThrows(HandlerNotFoundException::class, fn () => $commands->dispatch(new stdClass()));
+});
