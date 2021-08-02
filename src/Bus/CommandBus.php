@@ -12,8 +12,12 @@ use ReflectionNamedType;
 
 final class CommandBus
 {
+    /** @var array<string, Closure> */
     private array $handlers = [];
 
+    /**
+     * @param MiddlewareInterface[] $middlewares
+     */
     public function __construct(
         private array $middlewares = [],
     ) {
@@ -28,6 +32,7 @@ final class CommandBus
                 continue;
             }
 
+            /** @var CommandHandler $attr */
             $attr = $attrs[0]->newInstance();
             $commandClass = $attr->getCommandClass();
 
@@ -38,6 +43,7 @@ final class CommandBus
                         'CommandHandler method must declare a typed command parameter: ' . $method->getName()
                     );
                 }
+                /** @var ReflectionNamedType $type */
                 $type = $params[0]->getType();
                 $commandClass = $type->getName();
             }
