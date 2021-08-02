@@ -150,3 +150,36 @@ test('Buses reject duplicate handlers and missing handlers', function (): void {
     assertThrows(LogicException::class, fn () => $commands->register($handlers));
     assertThrows(HandlerNotFoundException::class, fn () => $commands->dispatch(new stdClass()));
 });
+
+test('OutboxRelay publishes pending SQLite events and tracks listener failures', function (): void {
+    $pdo = new PDO('sqlite::memory:');
+    $outbox = new SqliteOutboxStore($pdo);
+    $outbox->initSchema();
+
+    $outbox->append(new OrderPlacedEvent('ord-10', 1200));
+    $outbox->append(new OrderPlacedEvent('ord-11', 2500));
+
+    $received = [];
+    $dispatcher = new EventDispatcher();
+    $dispatcher->subscribe('order.placed', function (array $payload) use (&$received): void {
+        if ($payload['order_id'] === 'ord-11') {
+            throw new RuntimeException('downstream broker timeout');
+        }
+        $received[] = $payload['order_id'];
+    });
+
+    $relay = new OutboxRelay($outbox, $dispatcher);
+    $summary = $relay->relayBatch();
+
+    assertSame(['published' => 1, 'failed' => 1], $summary);
+    assertSame(['ord-10'], $received);
+
+    $remaining = $outbox->fetchUnpublished();
+    assertSame(1, count($remaining));
+    assertSame('ord-11', $remaining[0]->getAggregateId());
+    assertSame(1, $remaining[0]->getAttempts());
+    assertSame('downstream broker timeout', $remaining[0]->getLastError());
+});
+
+echo "\nResults: {$passed} passed, {$failed} failed\n";
+exit($failed > 0 ? 1 : 0);
