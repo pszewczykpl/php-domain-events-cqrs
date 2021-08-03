@@ -12,8 +12,12 @@ use ReflectionNamedType;
 
 final class QueryBus
 {
+    /** @var array<string, Closure> */
     private array $handlers = [];
 
+    /**
+     * @param MiddlewareInterface[] $middlewares
+     */
     public function __construct(
         private array $middlewares = [],
     ) {
@@ -28,6 +32,7 @@ final class QueryBus
                 continue;
             }
 
+            /** @var QueryHandler $attr */
             $attr = $attrs[0]->newInstance();
             $queryClass = $attr->getQueryClass();
 
@@ -38,6 +43,7 @@ final class QueryBus
                         'QueryHandler method must declare a typed query parameter: ' . $method->getName()
                     );
                 }
+                /** @var ReflectionNamedType $type */
                 $type = $params[0]->getType();
                 $queryClass = $type->getName();
             }
