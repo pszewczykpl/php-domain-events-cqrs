@@ -46,6 +46,9 @@ final class SqliteOutboxStore
         return (int) $this->pdo->lastInsertId();
     }
 
+    /**
+     * @return list<OutboxMessage>
+     */
     public function fetchUnpublished(int $limit = 50): array
     {
         $stmt = $this->pdo->prepare(
@@ -61,6 +64,7 @@ final class SqliteOutboxStore
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $messages = [];
         foreach ($rows as $row) {
+            /** @var array<string, mixed> $decoded */
             $decoded = json_decode((string) $row['payload'], true, 512, JSON_THROW_ON_ERROR);
             $messages[] = new OutboxMessage(
                 id: (int) $row['id'],
